@@ -568,7 +568,7 @@
 </head>
 <body>
   <video class="site-background-video" autoplay muted loop playsinline preload="auto" aria-hidden="true">
-    <source src="{{ url_for('static', filename='videos/structura-background.mp4') }}?v=2" type="video/mp4">
+    <source src="./static/videos/structura-background.mp4?v=2" type="video/mp4">
   </video>
   <section id="intro-page" class="app-page intro-page active" aria-label="Introduction de Structura">
     <div class="intro-top">
@@ -1294,6 +1294,7 @@
     </main>
   </section>
 
+  <script src="./static/js/analysis.js"></script>
   <script>
     function registerDesktopShortcuts() {
       const api = window.pywebview && window.pywebview.api;
@@ -1767,7 +1768,6 @@
       "Charges · appuis": "Loads · supports",
       "Réactions · stabilité": "Reactions · stability",
       "Saisie des charges": "Load input",
-      "Le calculateur Python ne repond pas. Lancez « .\\.venv\\Scripts\\python.exe app.py » dans le dossier du projet.": "The Python calculator is not responding. Run « .\\.venv\\Scripts\\python.exe app.py » in the project folder.",
       "Erreur pendant le calcul.": "Calculation error.",
       "Requete JSON invalide.": "Invalid JSON request.",
       "Resultat": "Result",
@@ -3753,26 +3753,18 @@
       button.disabled = true;
       button.textContent = "Calcul en cours...";
       try {
-        const response = await fetch("/api/analyze", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            length: Number(document.getElementById("length").value),
-            supports: {
-              left: document.getElementById("left-support").value,
-              right: document.getElementById("right-support").value,
-            },
-            intermediate_supports: lireAppuisIntermediaires(),
-            loads: lireCharges(),
-          }),
+        const data = StructuraAnalysis.analyzeBeam({
+          length: Number(document.getElementById("length").value),
+          supports: {
+            left: document.getElementById("left-support").value,
+            right: document.getElementById("right-support").value,
+          },
+          intermediate_supports: lireAppuisIntermediaires(),
+          loads: lireCharges(),
         });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Erreur pendant le calcul.");
         afficherResultats(data);
       } catch (problem) {
-        error.textContent = problem instanceof TypeError
-          ? "Le calculateur Python ne repond pas. Lancez « .\\.venv\\Scripts\\python.exe app.py » dans le dossier du projet."
-          : problem.message;
+        error.textContent = problem.message || "Erreur pendant le calcul.";
       } finally {
         button.disabled = false;
         button.textContent = "Calculer";
@@ -3933,18 +3925,10 @@
           if (!Number.isFinite(value)) throw new Error(`La valeur « ${field.label} » doit être un nombre fini.`);
           parameters[field.key] = value;
         });
-        const response = await fetch("/api/component-analyze", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type, parameters }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Erreur pendant le calcul.");
+        const data = StructuraAnalysis.analyzeComponent({ type, parameters });
         afficherResultatsComposant(data);
       } catch (problem) {
-        error.textContent = problem instanceof TypeError
-          ? "Le calculateur Python ne repond pas. Lancez « .\\.venv\\Scripts\\python.exe app.py » dans le dossier du projet."
-          : problem.message;
+        error.textContent = problem.message || "Erreur pendant le calcul.";
       } finally {
         button.disabled = false;
         button.textContent = "Calculer";
